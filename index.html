@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI を使えているつもりチェック</title>
+<meta name="claude:search" content="AI を仕事でどこまで使えているかを10問で確かめるチェックのページ。当てはまる質問をタップすると「はい」の数が数えられ、スタートラインまでの位置が線路のような図に出る。スマホで見せたり、紙に印刷して使える自己診断。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#FFFBEA,#1E1F23);--ink:light-dark(#3B3D42,#F2EFE4);--sub:light-dark(#6A6C70,#B9B6AC);
+  --card:light-dark(#FFFFFF,#2A2C31);--line:light-dark(#E6DFC6,#3E4046);
+  --yellow:#F3C24A;--coral:#EE7B5B;--track:light-dark(#EEF1F4,#34363C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:760px;margin:0 auto}
+h1{font-size:clamp(28px,6vw,44px);line-height:1.15;margin:0 0 8px;font-weight:900}
+.lead{margin:0;color:var(--sub)}
+/* スタートラインの図 */
+.meter{background:var(--yellow);color:#3B3D42}
+.score{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.score b{font-size:clamp(56px,14vw,88px);line-height:1;font-weight:900}
+.score span{font-size:20px;font-weight:700}
+.where{font-size:clamp(20px,4.5vw,26px);font-weight:900;margin:0 0 4px}
+.what{margin:0 0 18px;max-width:60ch}
+.track{position:relative;height:64px;margin:8px 6px 4px}
+.lane{position:absolute;left:0;right:0;top:26px;height:12px;border-radius:6px;background:#FFFBEA}
+.fill{position:absolute;left:0;top:26px;height:12px;border-radius:6px;background:#3B3D42;transition:width .35s}
+.start{position:absolute;top:6px;bottom:0;width:6px;margin-left:-3px;background:repeating-linear-gradient(#3B3D42 0 8px,#fff 8px 16px);border-radius:2px}
+.start i{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:13px;font-weight:900}
+.runner{position:absolute;top:16px;width:32px;height:32px;margin-left:-16px;border-radius:50%;background:var(--coral);border:4px solid #fff;box-shadow:0 2px 0 rgba(0,0,0,.18);transition:left .35s}
+.ticks{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin:0 0 0}
+/* 質問 */
+ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.q{width:100%;display:flex;gap:14px;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 16px;min-height:56px;cursor:pointer}
+.q:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.q .n{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:900;font-size:15px}
+.q strong{font-weight:900}
+.q[aria-pressed=true]{border-color:var(--yellow);background:light-dark(#FFF4CC,#3A3424)}
+.q[aria-pressed=true] .n{background:var(--yellow);border-color:var(--yellow);color:#3B3D42}
+.q[aria-pressed=true] .n::after{content:"✓"}
+.q[aria-pressed=true] .n span{display:none}
+.how{margin:0 0 14px;color:var(--sub)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+button.reset{font:inherit;font-weight:700;color:var(--ink);background:transparent;border:2px solid var(--line);border-radius:999px;padding:10px 20px;min-height:44px;cursor:pointer}
+button.reset:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+/* 結果の表 */
+.levels{display:grid;gap:10px}
+.lv{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:12px;padding:12px 0;border-top:2px solid var(--line)}
+.lv b{font-size:20px;font-weight:900}
+.lv p{margin:0}
+.lv.on b{color:var(--coral)}
+.foot{border-top:2px solid var(--line);font-weight:700}
+.foot p{margin:0;max-width:60ch}
+@media (prefers-reduced-motion:reduce){.fill,.runner{transition:none}}
+@media print{
+  :root{color-scheme:light}
+  body{background:#fff;color:#000}
+  .meter,.tools{display:none}
+  .q{border:1.5px solid #999;background:#fff !important;break-inside:avoid}
+  .q .n{border-radius:4px;border:1.5px solid #000;background:#fff !important}
+  .q .n::after{content:"" !important}.q .n span{display:none}
+  .band{padding:12px 0}
+}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>AI を使えている<br>「つもり」チェック</h1>
+  <p class="lead">AI を仕事でどこまで使えているか、10問で確かめてみてください。</p>
+</div></header>
+
+<section class="band meter" aria-live="polite"><div class="wrap">
+  <div class="score"><b id="cnt">0</b><span>/ 10 問「はい」</span></div>
+  <p class="where" id="where"></p>
+  <p class="what" id="what"></p>
+  <div class="track" aria-hidden="true">
+    <div class="lane"></div><div class="fill" id="fill"></div>
+    <div class="start" style="left:80%"><i>スタートライン</i></div>
+    <div class="runner" id="runner"></div>
+  </div>
+  <div class="ticks" aria-hidden="true"><span>0</span><span>5</span><span>10</span></div>
+</div></section>
+
+<main class="band"><div class="wrap">
+  <p class="how">「はい」と言えるものをタップしてください。もう一度タップすると外れます。</p>
+  <ol id="list"></ol>
+  <div class="tools"><button class="reset" id="reset" type="button">はじめからやり直す</button></div>
+</div></main>
+
+<section class="band"><div class="wrap levels" id="levels"></div></section>
+
+<footer class="band foot"><div class="wrap">
+  <p>「AI スタートダッシュ」は、0〜7 の経営者に、講習の中で10問すべて「はい」と言える状態になっていただく講習です。</p>
+</div></footer>
+
+<script>
+{
+  const QS = [
+    'AI が<strong>自分の会社のメール</strong>を読んで、返事の下書きまで作ってくれる',
+    '「今日の予定は？」と聞くと、AI が<strong>自分のカレンダー</strong>を見て答えてくれる',
+    'チャット（Slack・Teams・LINE WORKS など）の未読から、<strong>自分が返すべきもの</strong>を AI が拾ってくれる',
+    '会社のこと・自分の好みを AI が覚えていて、<strong>毎回いちから説明しなくてよい</strong>',
+    '「勝手に送らない」「消さない」など、<strong>AI にしてはいけないこと</strong>を決めて、守らせている',
+    'AI が作ったり直したりしたものが<strong>ファイルとして PC に残り</strong>、あとから見直せる',
+    'AI が間違えて書き換えても、<strong>元に戻せる</strong>ようにしてある',
+    'よく頼む仕事を、<strong>一言で呼び出せる手順</strong>にしてある',
+    '手作業（表の写し替え・集計など）を減らす<strong>小さな道具を、AI に作らせた</strong>ことがある',
+    '昨日 AI と決めたことを、<strong>今日の AI が覚えている</strong>',
+  ];
+  const LV = [
+    {min:0, max:3, range:'0〜3', name:'スタートラインの手前', text:'AI に質問はできていても、まだ仕事を任せられる状態ではありません。多くの経営者がここにいます。'},
+    {min:4, max:7, range:'4〜7', name:'スタートラインのすぐそば', text:'できていることと、できていないことがはっきりしてきます。'},
+    {min:8, max:10, range:'8〜10', name:'もうスタートラインに立っています', text:'この講習は要らないかもしれません。'},
+  ];
+  let state = {on: QS.map(() => false)};
+
+  const $ = id => document.getElementById(id);
+  const list = $('list');
+  list.innerHTML = QS.map((q, i) =>
+    `<li><button class="q" type="button" id="q${i+1}" aria-pressed="false"><span class="n"><span>${i+1}</span></span><span>${q}</span></button></li>`).join('');
+  $('levels').innerHTML = LV.map((l, i) =>
+    `<div class="lv" id="lv${i}"><b>${l.range}</b><p><strong>${l.name}</strong>。${l.text}</p></div>`).join('');
+
+  function draw() {
+    const n = state.on.filter(Boolean).length;
+    state.on.forEach((v, i) => $('q' + (i+1)).setAttribute('aria-pressed', v ? 'true' : 'false'));
+    $('cnt').textContent = n;
+    const lv = LV.find(l => n >= l.min && n <= l.max);
+    $('where').textContent = lv.name;
+    $('what').textContent = lv.text;
+    $('fill').style.width = (n * 10) + '%';
+    $('runner').style.left = (n * 10) + '%';
+    LV.forEach((l, i) => $('lv' + i).classList.toggle('on', l === lv));
+  }
+
+  list.addEventListener('click', e => {
+    const b = e.target.closest('.q'); if (!b) return;
+    const i = +b.id.slice(1) - 1;
+    state.on[i] = !state.on[i];
+    draw();
+  });
+  $('reset').addEventListener('click', () => { state.on = QS.map(() => false); draw(); });
+
+  const start = d => {
+    if (d && Array.isArray(d.on) && d.on.length === QS.length) state.on = d.on.map(Boolean);
+    draw();
+  };
+  window.claude?.hot?.snapshot?.(() => state);
+  window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
